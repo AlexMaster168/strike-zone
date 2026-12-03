@@ -513,6 +513,8 @@ public class HUD : MonoBehaviour
     }
 
     // ================== МАГАЗИН ==================
+    const int CheatMoney = 10000, MaxCheatMoney = 99999;
+
     void DrawBuy()
     {
         float w = 1320, h = 720;
@@ -527,6 +529,11 @@ public class HUD : MonoBehaviour
 
         for (int i = 0; i < WeaponDB.ShopCats.Length; i++)
             if (Btn(new Rect(r.x + 30, r.y + 95 + i * 72, 300, 62), WeaponDB.ShopCats[i], buyCat == i, true, 24)) buyCat = i;
+        if (Btn(new Rect(r.x + 30, r.y + 101 + WeaponDB.ShopCats.Length * 72, 300, 56), "НАКРУТИТЬ +$" + CheatMoney.ToString("N0"), false, true, 22))
+        {
+            gm.player.money = Mathf.Min(MaxCheatMoney, gm.player.money + CheatMoney);
+            Sfx.Play2D("buy", 0.7f);
+        }
 
         var items = WeaponDB.Shop[buyCat];
         float ix = r.x + 360, iy = r.y + 95, iw = 450, ih = 162;

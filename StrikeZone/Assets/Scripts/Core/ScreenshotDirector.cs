@@ -66,6 +66,12 @@ public class ScreenshotDirector : MonoBehaviour
             gm.cam.fieldOfView = 75;
             yield return new WaitForSeconds(0.3f);
             yield return Shot($"map{i + 1}_tunnel.png");
+            // база синих: с угла за спавном в сторону ворот
+            gm.cam.transform.position = m.blueSpawn + new Vector3(-16, 11, -5);
+            gm.cam.transform.LookAt(m.blueSpawn + new Vector3(0, 0, 13));
+            gm.cam.fieldOfView = 65;
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot($"map{i + 1}_base.png");
             gm.cameraOverride = false;
 
             // ждём замес от первого лица
@@ -77,7 +83,7 @@ public class ScreenshotDirector : MonoBehaviour
                 gm.player.slots[0] = new WeaponInst(WeaponDB.Get("akx"));
                 gm.player.SwitchTo(0, true);
             }
-            while (Time.time - t0 < 30f)
+            while (Time.time - t0 < 60f)
             {
                 var p = gm.player;
                 if (p.alive && p.brain.target != null && Time.time - gm.liveStart > 4f) { yield return new WaitForSeconds(0.25f); break; }
@@ -125,6 +131,8 @@ public class ScreenshotDirector : MonoBehaviour
         Debug.Log("SHOT " + name);
     }
 
+    static int Kills(GameManager gm) { int k = 0; foreach (var c in gm.chars) k += c.kills; return k; }
+
     IEnumerator AutoTest(GameManager gm)
     {
         float end = Time.realtimeSinceStartup + autotest;
@@ -138,9 +146,20 @@ public class ScreenshotDirector : MonoBehaviour
             gm.StartMatch();
             Time.timeScale = 3f;
             float start = Time.realtimeSinceStartup;
-            while (gm.phase != Phase.MatchOver && Time.realtimeSinceStartup < end) yield return null;
-            int k = 0; foreach (var c in gm.chars) k += c.kills;
-            Debug.Log($"AUTOTEST map={gm.map.name} rounds={gm.round} score={gm.scoreBlue}:{gm.scoreRed} kills={k} sec={Time.realtimeSinceStartup - start:0} errors={errors}");
+            int lastRound = -1, killsAtStart = 0; bool got = false;
+            float fkSum = 0; int fkN = 0;
+            while (gm.phase != Phase.MatchOver && Time.realtimeSinceStartup < end)
+            {
+                if (gm.phase == Phase.Live)
+                {
+                    if (gm.round != lastRound) { lastRound = gm.round; killsAtStart = Kills(gm); got = false; }
+                    if (!got && Kills(gm) > killsAtStart) { got = true; fkSum += Time.time - gm.liveStart; fkN++; }
+                }
+                yield return null;
+            }
+            int k = Kills(gm);
+            string fk = fkN > 0 ? (fkSum / fkN).ToString("0.0") : "-";
+            Debug.Log($"AUTOTEST map={gm.map.name} size={gm.map.W}x{gm.map.D} rounds={gm.round} score={gm.scoreBlue}:{gm.scoreRed} kills={k} firstKill={fk}s sec={Time.realtimeSinceStartup - start:0} errors={errors}");
             mapIdx++;
         }
         Debug.Log("AUTOTEST DONE errors=" + errors);

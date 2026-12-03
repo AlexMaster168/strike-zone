@@ -283,7 +283,7 @@ public class GameManager : MonoBehaviour
         foreach (var c in chars)
         {
             int bonus = c.team == w ? 3250 : 1400 + 500 * Mathf.Min((c.team == Team.Blue ? lossBlue : lossRed) - 1, 4);
-            c.money = Mathf.Min(16000, c.money + bonus);
+            c.money = Mathf.Max(c.money, Mathf.Min(16000, c.money + bonus));
         }
         bool pw = player != null && w == player.team;
         if (pw && !S.autopilot) Profile.Earn(Profile.RewardRound);
@@ -571,7 +571,7 @@ public class GameManager : MonoBehaviour
             k.kills++;
             k.roundKills++;
             if (hs) k.headshots++;
-            k.money = Mathf.Min(16000, k.money + w.reward);
+            k.money = Mathf.Max(k.money, Mathf.Min(16000, k.money + w.reward));
             if (k == player)
             {
                 Sfx.Play2D("kill", 0.6f); moneyPop = w.reward; moneyPopT = 1.5f;

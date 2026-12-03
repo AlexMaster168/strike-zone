@@ -90,7 +90,58 @@ public class MapDef
 public static class MapDB
 {
     static List<MapDef> all;
-    public static List<MapDef> All => all ??= new List<MapDef> { Desert(), Industrial(), Snow(), Metro() };
+    public static List<MapDef> All => all ??= new List<MapDef> { AddBases(Desert()), AddBases(Industrial()), AddBases(Snow()), AddBases(Metro()) };
+
+    public const float BaseDepth = 36f;
+
+    /// <summary>
+    /// Пристраивает к карте с обоих торцов по базе глубиной BaseDepth: спавн в глубине, забор с тремя воротами,
+    /// казармы, флаги и полоса подхода с укрытиями. Карта становится на 2*BaseDepth длиннее.
+    /// </summary>
+    static MapDef AddBases(MapDef m)
+    {
+        float e = m.D / 2, W = m.W;
+        m.D += BaseDepth * 2;
+        float[] gates = { -W / 4, 0, W / 4 };
+        foreach (int s in new[] { -1, 1 })
+        {
+            float Z(float d) => s * (e + d);
+            string fwd = s < 0 ? "N" : "S";   // сторона, смотрящая на поле боя
+            int col = s < 0 ? 1 : 0;          // синий / красный контейнер
+
+            // забор с тремя воротами по 5 м
+            const float gate = 5f, fh = 3.2f;
+            float x = -W / 2;
+            foreach (float g in gates)
+            {
+                float a = g - gate / 2;
+                m.Box((x + a) / 2, Z(16), a - x, 0.6f, fh, "perim");
+                m.Box(a - 0.4f, Z(16), 0.8f, 0.8f, fh + 0.8f, "metal").Box(a + gate + 0.4f, Z(16), 0.8f, 0.8f, fh + 0.8f, "metal");
+                x = g + gate / 2;
+            }
+            m.Box((x + W / 2) / 2, Z(16), W / 2 - x, 0.6f, fh, "perim");
+
+            // внутри базы: казармы, контейнеры, мешки за центральными воротами, ящики со снарягой, флаги
+            m.Bld(-W / 2 + 9, Z(27), 12, 8, 3.6f, fwd + "E").Bld(W / 2 - 9, Z(27), 12, 8, 3.6f, fwd + "W");
+            m.Cont(-W / 4 - 4, Z(21), true, col).Cont(W / 4 + 4, Z(21), true, col);
+            m.Bag(0, Z(20.5f), 4, 1);
+            m.Crate(-8, Z(33), 1.4f).Crate(8, Z(33), 1.4f).Crate(-9.4f, Z(33.4f), 1f, 0.8f);
+            foreach (float fx in new[] { -5f, 5f })
+                m.Box(fx, Z(34), 0.2f, 0.2f, 7f, "metal").Box(fx + 1.1f, Z(34), 2f, 0.1f, 1.2f, "cont" + col, 5.6f);
+
+            // полоса подхода: низкие стенки, мешки и ящики
+            m.Box(-W / 8, Z(6), 3, 0.8f, 1.2f, "low").Box(W / 8, Z(6), 3, 0.8f, 1.2f, "low");
+            m.Bag(-W * 3 / 8, Z(9), 4, 1).Bag(W * 3 / 8, Z(9), 4, 1);
+            foreach (float g in gates) m.Crate(g + 4.5f, Z(11), 1.6f).Crate(g - 4f, Z(4), 1.4f);
+
+            // ключевые точки у ворот — боты будут растекаться по разным выходам
+            foreach (float g in gates) m.Pt(g, Z(8));
+
+            var sp = new Vector3(0, 0, Z(30));
+            if (s < 0) m.blueSpawn = sp; else m.redSpawn = sp;
+        }
+        return m;
+    }
 
     // ============ 1. ПЕСЧАНЫЙ СКЛАД ============
     static MapDef Desert()
