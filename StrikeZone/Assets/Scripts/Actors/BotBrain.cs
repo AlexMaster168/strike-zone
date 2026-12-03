@@ -63,8 +63,10 @@ public class BotBrain : MonoBehaviour
         var gm = GameManager.I;
         if (c.slots[0] == null)
         {
-            string rifle = c.team == Team.Red ? "ak47" : "m4";
+            // АК и M4 доступны обеим командам: раньше АК был только у красных, это давало им фору
             float r = Random.value;
+            string rifle = Random.value < 0.5f ? "ak47" : "m4";
+            if (c.money < WeaponDB.Get(rifle).price + 1000) rifle = "ak47";
             if (c.money >= 4750 + 1000 && r < 0.2f) c.Buy(WeaponDB.Get("awm"));
             else if (c.money >= 5200 + 1500 && r < 0.3f) c.Buy(WeaponDB.Get("m249"));
             else if (c.money >= WeaponDB.Get(rifle).price + 1000) c.Buy(WeaponDB.Get(rifle));
@@ -72,6 +74,8 @@ public class BotBrain : MonoBehaviour
             else if (c.money >= 1700 + 650 && r < 0.3f) c.Buy(WeaponDB.Get("scout"));
             else if (c.money >= 2350 + 650 && r < 0.4f) c.Buy(WeaponDB.Get("p90"));
             else if (c.money >= 1500 + 650) c.Buy(WeaponDB.Get(r < 0.3f ? "shot" : "mp5"));
+            // форс-бай после проигрыша: ПП/дробовик + броник, а не пистолет против винтовок
+            else if (c.money >= 1100 + 650 && gm.round > 1) c.Buy(WeaponDB.Get(c.money >= 1500 + 650 && r > 0.35f ? "mp5" : "shot"));
             else if (c.money >= 700 && gm.round > 1 && r < 0.5f) c.Buy(WeaponDB.Get("d50"));
         }
         if (c.money >= 1000 && !c.helmet) c.Buy(WeaponDB.Get("kevhelm"));

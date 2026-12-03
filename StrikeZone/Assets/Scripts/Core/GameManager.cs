@@ -246,6 +246,9 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    /// <summary>Бонус за проигранный раунд: 1900, +500 за каждое поражение подряд, максимум 3400. Чтобы после пистолетки можно было отыграться.</summary>
+    public const int LossBonus = 1900, MaxLossBonus = 3400;
+
     public Vector3 SpawnCenter(Team t) => t == Team.Blue ? map.blueSpawn : map.redSpawn;
 
     void StartRound()
@@ -282,7 +285,7 @@ public class GameManager : MonoBehaviour
         if (w == Team.Blue) { scoreBlue++; lossBlue = 0; lossRed++; } else { scoreRed++; lossRed = 0; lossBlue++; }
         foreach (var c in chars)
         {
-            int bonus = c.team == w ? 3250 : 1400 + 500 * Mathf.Min((c.team == Team.Blue ? lossBlue : lossRed) - 1, 4);
+            int bonus = c.team == w ? 3250 : Mathf.Min(LossBonus + 500 * ((c.team == Team.Blue ? lossBlue : lossRed) - 1), MaxLossBonus);
             c.money = Mathf.Max(c.money, Mathf.Min(16000, c.money + bonus));
         }
         bool pw = player != null && w == player.team;

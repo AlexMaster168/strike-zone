@@ -108,6 +108,7 @@ public static class MapDB
             float Z(float d) => s * (e + d);
             string fwd = s < 0 ? "N" : "S";   // сторона, смотрящая на поле боя
             int col = s < 0 ? 1 : 0;          // синий / красный контейнер
+            float sx = -s;                    // зеркало по X: базы центрально-симметричны
 
             // забор с тремя воротами по 5 м
             const float gate = 5f, fh = 3.2f;
@@ -125,14 +126,14 @@ public static class MapDB
             m.Bld(-W / 2 + 9, Z(27), 12, 8, 3.6f, fwd + "E").Bld(W / 2 - 9, Z(27), 12, 8, 3.6f, fwd + "W");
             m.Cont(-W / 4 - 4, Z(21), true, col).Cont(W / 4 + 4, Z(21), true, col);
             m.Bag(0, Z(20.5f), 4, 1);
-            m.Crate(-8, Z(33), 1.4f).Crate(8, Z(33), 1.4f).Crate(-9.4f, Z(33.4f), 1f, 0.8f);
+            m.Crate(-8, Z(33), 1.4f).Crate(8, Z(33), 1.4f).Crate(-9.4f * sx, Z(33.4f), 1f, 0.8f);
             foreach (float fx in new[] { -5f, 5f })
-                m.Box(fx, Z(34), 0.2f, 0.2f, 7f, "metal").Box(fx + 1.1f, Z(34), 2f, 0.1f, 1.2f, "cont" + col, 5.6f);
+                m.Box(fx, Z(34), 0.2f, 0.2f, 7f, "metal").Box(fx + 1.1f * sx, Z(34), 2f, 0.1f, 1.2f, "cont" + col, 5.6f);
 
             // полоса подхода: низкие стенки, мешки и ящики
             m.Box(-W / 8, Z(6), 3, 0.8f, 1.2f, "low").Box(W / 8, Z(6), 3, 0.8f, 1.2f, "low");
             m.Bag(-W * 3 / 8, Z(9), 4, 1).Bag(W * 3 / 8, Z(9), 4, 1);
-            foreach (float g in gates) m.Crate(g + 4.5f, Z(11), 1.6f).Crate(g - 4f, Z(4), 1.4f);
+            foreach (float g in gates) m.Crate(g + 4.5f * sx, Z(11), 1.6f).Crate(g - 4f * sx, Z(4), 1.4f);
 
             // ключевые точки у ворот — боты будут растекаться по разным выходам
             foreach (float g in gates) m.Pt(g, Z(8));
@@ -159,25 +160,25 @@ public static class MapDB
         // центр
         m.Box(0, 0, 4, 4, 3.2f).Box(0, 0, 2, 2, 1.2f, "crate", 3.2f);
         m.Box(-6, -9, 2.4f, 1.2f, 1.1f, "low").Box(6, 9, 2.4f, 1.2f, 1.1f, "low");
-        m.Crate(6, -12, 1.5f).Crate(-6, 12, 1.5f).Crate(7.2f, -12.4f, 1f, 0.8f);
-        m.Box(0, -15, 6, 0.8f, 1.2f, "low").Box(5, 15, 5, 0.8f, 1.2f, "low");
+        m.Crate(6, -12, 1.5f).Crate(-6, 12, 1.5f).Crate(7.2f, -12.4f, 1f, 0.8f).Crate(-7.2f, 12.4f, 1f, 0.8f);
+        m.Box(0, -15, 6, 0.8f, 1.2f, "low").Box(0, 15, 6, 0.8f, 1.2f, "low");
         m.Crate(-9, 3, 1.4f).Crate(9, -3, 1.4f);
-        // левая линия
-        m.Box(-24, -7, 8, 1, 4).Box(-24, 8, 8, 1, 4);
-        m.Crate(-34, -14, 2, 1.6f).Crate(-33, -12.4f, 1.2f, 0.8f).Crate(-20, -15, 2, 1.8f);
-        m.Crate(-30, 0, 1.6f).Crate(-22, 1, 2, 1.1f).Crate(-34, 14, 3, 2.5f).Crate(-21, 15, 1.8f);
+        // левая линия — правая, повёрнутая на 180°: карта центрально-симметрична, ни у кого нет форы
+        m.Box(-25, 9, 6, 1, 4).Box(-28.5f, 5.5f, 1, 8, 4);
+        m.Box(-22, -6, 2, 6, 2.2f, "crate").Crate(-34, -4, 2, 1.2f).Crate(-34, -6.2f, 1.2f, 0.9f);
+        m.Box(-30, -17.5f, 6, 1, 4).Crate(-19, 16, 2, 1.8f).Crate(-36, 15, 2, 2.5f).Crate(-36, -18, 2, 1.4f);
         // правая линия: Г-образный домик
         m.Box(25, -9, 6, 1, 4).Box(28.5f, -5.5f, 1, 8, 4);
         m.Box(22, 6, 2, 6, 2.2f, "crate").Crate(34, 4, 2, 1.2f).Crate(34, 6.2f, 1.2f, 0.9f);
         m.Box(30, 17.5f, 6, 1, 4).Crate(19, -16, 2, 1.8f).Crate(36, -15, 2, 2.5f).Crate(36, 18, 2, 1.4f);
         // споты
-        m.Crate(-6, 23, 2, 1.4f).Box(9, 24, 3, 1.2f, 1.2f, "low").Cont(-34, 25, false, 0).Cont(32, 26, true, 1);
+        m.Crate(-7, 23, 2, 1.4f).Box(9, 24, 3, 1.2f, 1.2f, "low").Cont(-34, 25, false, 0).Cont(32, 26, true, 1);
         m.Crate(7, -23, 2, 1.4f).Box(-9, -24, 3, 1.2f, 1.2f, "low").Cont(34, -25, false, 2).Cont(-32, -26, true, 3);
         // подземка: длинный тоннель + два спуска
         m.Tunnel(-32, -2, 32, 2);
         m.Ramp(-32, -14, -28, -4, 'N').Tunnel(-32, -4, -28, 2);
         m.Ramp(28, 4, 32, 14, 'S').Tunnel(28, -2, 32, 4);
-        m.Pt(-27, -12).Pt(-27, 0).Pt(-27, 12).Pt(8, -8).Pt(8, 6).Pt(-8, 0).Pt(30, -12).Pt(33, 0).Pt(30, 10)
+        m.Pt(-30, -10).Pt(-33, 0).Pt(-30, 12).Pt(8, -8).Pt(-8, 8).Pt(-8, 0).Pt(30, -12).Pt(33, 0).Pt(30, 10).Pt(8, 0)
          .Pt(-20, 0, -4).Pt(0, 0, -4).Pt(20, 0, -4);
         return m;
     }

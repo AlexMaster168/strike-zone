@@ -137,16 +137,22 @@ public class ScreenshotDirector : MonoBehaviour
     {
         float end = Time.realtimeSinceStartup + autotest;
         int mapIdx = 0;
+        // -atteam red — игрок на автопилоте играет за красных (проверка, не даёт ли он перекос)
+        var args = System.Environment.GetCommandLineArgs();
+        Team pTeam = System.Array.IndexOf(args, "-atteam") >= 0 && System.Array.IndexOf(args, "red") >= 0 ? Team.Red : Team.Blue;
+        int rB = 0, rR = 0, pB = 0, pR = 0, mB = 0, mR = 0; int pistolWonMatch = 0, rTot = 0;
         while (Time.realtimeSinceStartup < end)
         {
             gm.S.map = mapIdx % MapDB.All.Count;
             gm.S.autopilot = true;
             gm.S.roundsToWin = 3;
             gm.S.teamSize = 5;
+            gm.S.team = pTeam;
             gm.StartMatch();
             Time.timeScale = 3f;
             float start = Time.realtimeSinceStartup;
             int lastRound = -1, killsAtStart = 0; bool got = false;
+            int sb = 0, sr = 0; bool pistolBlue = false;
             float fkSum = 0; int fkN = 0;
             while (gm.phase != Phase.MatchOver && Time.realtimeSinceStartup < end)
             {
@@ -155,8 +161,24 @@ public class ScreenshotDirector : MonoBehaviour
                     if (gm.round != lastRound) { lastRound = gm.round; killsAtStart = Kills(gm); got = false; }
                     if (!got && Kills(gm) > killsAtStart) { got = true; fkSum += Time.time - gm.liveStart; fkN++; }
                 }
+                if (gm.scoreBlue != sb || gm.scoreRed != sr)
+                {
+                    bool blueWon = gm.scoreBlue > sb;
+                    if (blueWon) rB++; else rR++;
+                    if (sb + sr == 0) { pistolBlue = blueWon; if (blueWon) pB++; else pR++; }
+                    rTot++;
+                    sb = gm.scoreBlue; sr = gm.scoreRed;
+                }
                 yield return null;
             }
+            if (gm.phase == Phase.MatchOver)
+            {
+                bool bw = gm.scoreBlue > gm.scoreRed;
+                if (bw) mB++; else mR++;
+                if (bw == pistolBlue) pistolWonMatch++;
+            }
+            int mt = mB + mR;
+            Debug.Log($"AUTOSTATS player={pTeam} matches={mB}:{mR} rounds={rB}:{rR} pistol={pB}:{pR} pistolWinnerWonMatch={pistolWonMatch}/{mt} roundsPerMatch={(mt > 0 ? (float)rTot / mt : 0):0.00}");
             int k = Kills(gm);
             string fk = fkN > 0 ? (fkSum / fkN).ToString("0.0") : "-";
             Debug.Log($"AUTOTEST map={gm.map.name} size={gm.map.W}x{gm.map.D} rounds={gm.round} score={gm.scoreBlue}:{gm.scoreRed} kills={k} firstKill={fk}s sec={Time.realtimeSinceStartup - start:0} errors={errors}");
