@@ -1,0 +1,16 @@
+# Unity
+StrikeZone/[Ll]ibrary/
+StrikeZone/[Tt]emp/
+StrikeZone/[Oo]bj/
+StrikeZone/[Ll]ogs/
+StrikeZone/[Uu]ser[Ss]ettings/
+StrikeZone/*.csproj
+StrikeZone/*.sln
+StrikeZone/.vs/
+
+# Билд (лежит в релизах)
+Build/
+*.zip
+
+# Логи
+*.log
